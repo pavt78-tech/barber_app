@@ -60,7 +60,7 @@ class _AppointmentFormState extends State<AppointmentForm> {
   Future<void> _save() async {
     if (_nameCtrl.text.trim().isEmpty || _time == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Заполни имя и время')),
+        const SnackBar(content: Text('Р—Р°РїРѕР»РЅРё РёРјСЏ Рё РІСЂРµРјСЏ')),
       );
       return;
     }
@@ -99,7 +99,7 @@ class _AppointmentFormState extends State<AppointmentForm> {
     final df = DateFormat('d MMMM', 'ru_RU');
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existing == null ? 'Новая запись' : 'Редактировать'),
+        title: Text(widget.existing == null ? 'РќРѕРІР°СЏ Р·Р°РїРёСЃСЊ' : 'Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -109,7 +109,7 @@ class _AppointmentFormState extends State<AppointmentForm> {
           TextField(
             controller: _nameCtrl,
             decoration: InputDecoration(
-              labelText: 'Имя клиента',
+              labelText: 'РРјСЏ РєР»РёРµРЅС‚Р°',
               suffixIcon: IconButton(
                 icon: Icon(_listening ? Icons.stop : Icons.mic),
                 onPressed: _listening ? _stopVoice : _voiceInput,
@@ -120,15 +120,15 @@ class _AppointmentFormState extends State<AppointmentForm> {
           TextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Телефон'),
+            decoration: const InputDecoration(labelText: 'РўРµР»РµС„РѕРЅ'),
           ),
           const SizedBox(height: 12),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Время начала'),
+            title: const Text('Р’СЂРµРјСЏ РЅР°С‡Р°Р»Р°'),
             trailing: Text(
               _time == null
-                  ? 'выбрать'
+                  ? 'РІС‹Р±СЂР°С‚СЊ'
                   : '${_time!.hour.toString().padLeft(2, '0')}:${_time!.minute.toString().padLeft(2, '0')}',
               style: const TextStyle(fontSize: 18),
             ),
@@ -137,10 +137,10 @@ class _AppointmentFormState extends State<AppointmentForm> {
           const SizedBox(height: 12),
           TextField(
             controller: _noteCtrl,
-            decoration: const InputDecoration(labelText: 'Заметка'),
+            decoration: const InputDecoration(labelText: 'Р—Р°РјРµС‚РєР°'),
           ),
           const SizedBox(height: 24),
-          FilledButton(onPressed: _save, child: const Text('Сохранить')),
+          FilledButton(onPressed: _save, child: const Text('РЎРѕС…СЂР°РЅРёС‚СЊ')),
         ],
       ),
     );
