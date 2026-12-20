@@ -17,7 +17,7 @@ class BarberApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Αΰπαεπ',
+      title: 'Π‘Π°Ρ€Π±ΠµΡ€',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.brown),
