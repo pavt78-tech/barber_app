@@ -73,14 +73,14 @@ class NotificationService {
     await _plugin.cancel(_dailyId);
     await _plugin.zonedSchedule(
       _dailyId,
-      'Записи на сегодня',
+      'Р—Р°РїРёСЃРё РЅР° СЃРµРіРѕРґРЅСЏ',
       await _buildBody(),
       scheduled,
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'daily_channel',
-          'Ежедневное напоминание',
-          channelDescription: 'Список записей на день',
+          'Р•Р¶РµРґРЅРµРІРЅРѕРµ РЅР°РїРѕРјРёРЅР°РЅРёРµ',
+          channelDescription: 'РЎРїРёСЃРѕРє Р·Р°РїРёСЃРµР№ РЅР° РґРµРЅСЊ',
           importance: Importance.high,
           priority: Priority.high,
           styleInformation: BigTextStyleInformation(''),
@@ -95,10 +95,10 @@ class NotificationService {
 
   Future<String> _buildBody() async {
     final list = await DatabaseHelper.instance.getAppointmentsForDay(DateTime.now());
-    if (list.isEmpty) return 'На сегодня записей нет';
+    if (list.isEmpty) return 'РќР° СЃРµРіРѕРґРЅСЏ Р·Р°РїРёСЃРµР№ РЅРµС‚';
     final df = DateFormat('HH:mm');
     return list
-        .map((Appointment a) => '${df.format(a.start)} — ${a.clientName}')
+        .map((Appointment a) => '${df.format(a.start)} вЂ” ${a.clientName}')
         .join('\n');
   }
 
