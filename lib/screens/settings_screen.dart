@@ -35,7 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => _time = s);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Напоминание на $s')),
+          SnackBar(content: Text('РќР°РїРѕРјРёРЅР°РЅРёРµ РЅР° $s')),
         );
       }
     }
@@ -44,13 +44,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Настройки')),
+      appBar: AppBar(title: const Text('РќР°СЃС‚СЂРѕР№РєРё')),
       body: ListView(
         children: [
           ListTile(
             leading: const Icon(Icons.notifications),
-            title: const Text('Напоминание утром'),
-            subtitle: Text('Ежедневно в $_time — список записей на день'),
+            title: const Text('РќР°РїРѕРјРёРЅР°РЅРёРµ СѓС‚СЂРѕРј'),
+            subtitle: Text('Р•Р¶РµРґРЅРµРІРЅРѕ РІ $_time вЂ” СЃРїРёСЃРѕРє Р·Р°РїРёСЃРµР№ РЅР° РґРµРЅСЊ'),
             trailing: const Icon(Icons.edit),
             onTap: _pick,
           ),
