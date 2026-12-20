@@ -24,9 +24,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Êëèåíòû')),
+      appBar: AppBar(title: const Text('ÐšÐ»Ð¸ÐµÐ½Ñ‚Ñ‹')),
       body: _clients.isEmpty
-          ? const Center(child: Text('Ïîêà ïóñòî'))
+          ? const Center(child: Text('ÐŸÐ¾ÐºÐ° Ð¿ÑƒÑÑ‚Ð¾'))
           : ListView.builder(
               itemCount: _clients.length,
               itemBuilder: (_, i) => ListTile(
