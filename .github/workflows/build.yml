@@ -35,11 +35,11 @@ jobs:
       - name: Patch AndroidManifest.xml
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
-          # разрешения
+          # СЂР°Р·СЂРµС€РµРЅРёСЏ
           if ! grep -q "RECORD_AUDIO" $MANIFEST; then
             sed -i 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.INTERNET"/>|' $MANIFEST
           fi
-          # receiver'ы для уведомлений (добавляем перед </application>)
+          # receiver'С‹ РґР»СЏ СѓРІРµРґРѕРјР»РµРЅРёР№ (РґРѕР±Р°РІР»СЏРµРј РїРµСЂРµРґ </application>)
           if ! grep -q "ScheduledNotificationReceiver" $MANIFEST; then
             sed -i 's|</application>|    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" android:exported="false" />\n        <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" android:exported="false">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>\n            </intent-filter>\n        </receiver>\n    </application>|' $MANIFEST
           fi
