@@ -29,32 +29,47 @@ jobs:
       - name: Ensure android platform exists
         run: |
           if [ ! -d android ]; then
-            flutter create --platforms=android --project-name barber_app .
+            echo "android/ not found, creating..."
+            flutter create --platforms=android .
+          else
+            echo "android/ already exists"
           fi
+          ls -la android/app/src/main/
 
       - name: Patch AndroidManifest.xml
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
+          echo "=== BEFORE ==="
+          cat $MANIFEST
+
           # разрешения
           if ! grep -q "RECORD_AUDIO" $MANIFEST; then
             sed -i 's|<manifest xmlns:android="http://schemas.android.com/apk/res/android">|<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <uses-permission android:name="android.permission.INTERNET"/>|' $MANIFEST
           fi
-          # receiver'ы для уведомлений (добавляем перед </application>)
+
+          # receiver'ы
           if ! grep -q "ScheduledNotificationReceiver" $MANIFEST; then
             sed -i 's|</application>|    <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" android:exported="false" />\n        <receiver android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver" android:exported="false">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED"/>\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>\n            </intent-filter>\n        </receiver>\n    </application>|' $MANIFEST
           fi
 
+          # label
+          sed -i 's|android:label="barber_app"|android:label="Барбер"|' $MANIFEST
+
+          echo "=== AFTER ==="
+          cat $MANIFEST
+
       - name: Patch minSdk
         run: |
-          GRADLE=android/app/build.gradle
-          if [ -f "$GRADLE" ]; then
-            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' $GRADLE
-            sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' $GRADLE
-          fi
-          GRADLE_KTS=android/app/build.gradle.kts
-          if [ -f "$GRADLE_KTS" ]; then
-            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' $GRADLE_KTS
-          fi
+          for f in android/app/build.gradle android/app/build.gradle.kts; do
+            if [ -f "$f" ]; then
+              echo "Patching $f"
+              sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' $f
+              sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' $f
+              sed -i 's/minSdkVersion = flutter.minSdkVersion/minSdkVersion = 23/' $f
+            fi
+          done
+          echo "=== gradle ==="
+          cat android/app/build.gradle 2>/dev/null || cat android/app/build.gradle.kts
 
       - name: Get dependencies
         run: flutter pub get
