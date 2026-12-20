@@ -37,7 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Записи'),
+        title: const Text('Р—Р°РїРёСЃРё'),
         actions: [
           IconButton(
             icon: const Icon(Icons.settings),
@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(
             child: _appts.isEmpty
-                ? const Center(child: Text('Записей нет'))
+                ? const Center(child: Text('Р—Р°РїРёСЃРµР№ РЅРµС‚'))
                 : ListView.builder(
                     itemCount: _appts.length,
                     itemBuilder: (_, i) {
@@ -93,17 +93,17 @@ class _HomeScreenState extends State<HomeScreen> {
                           return await showDialog<bool>(
                                 context: context,
                                 builder: (_) => AlertDialog(
-                                  title: const Text('Отменить запись?'),
+                                  title: const Text('РћС‚РјРµРЅРёС‚СЊ Р·Р°РїРёСЃСЊ?'),
                                   content: Text(
-                                      '${df.format(a.start)} — ${a.clientName}'),
+                                      '${df.format(a.start)} вЂ” ${a.clientName}'),
                                   actions: [
                                     TextButton(
                                       onPressed: () => Navigator.pop(context, false),
-                                      child: const Text('Нет'),
+                                      child: const Text('РќРµС‚'),
                                     ),
                                     TextButton(
                                       onPressed: () => Navigator.pop(context, true),
-                                      child: const Text('Да'),
+                                      child: const Text('Р”Р°'),
                                     ),
                                   ],
                                 ),
@@ -151,8 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.calendar_today), label: 'Записи'),
-          NavigationDestination(icon: Icon(Icons.people), label: 'Клиенты'),
+          NavigationDestination(icon: Icon(Icons.calendar_today), label: 'Р—Р°РїРёСЃРё'),
+          NavigationDestination(icon: Icon(Icons.people), label: 'РљР»РёРµРЅС‚С‹'),
         ],
         onDestinationSelected: (i) {
           if (i == 1) {
