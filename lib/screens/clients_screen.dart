@@ -18,8 +18,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
   }
 
   Future<void> _load() async {
-    setState(() => _clients = await DatabaseHelper.instance.getClients());
-  }
+  final list = await DatabaseHelper.instance.getClients();
+  setState(() => _clients = list);
+}
 
   @override
   Widget build(BuildContext context) {
