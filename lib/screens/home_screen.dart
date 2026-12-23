@@ -33,7 +33,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final days = await DatabaseHelper.instance.getDaysWithAppointments();
 
     final base = baseDay ?? _focusedDay;
-    // Запас ±1 год, чтобы подсветка работала и на соседних месяцах
     final first = DateTime(base.year - 1, 1, 1);
     final last = DateTime(base.year + 1, 12, 31);
     final workDays = await ScheduleService.instance.getWorkDays(first, last);
@@ -133,7 +132,17 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Записи'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.people),
+            tooltip: 'Клиенты',
+            onPressed: () async {
+              await Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ClientsScreen()));
+              _load();
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.settings),
+            tooltip: 'Настройки',
             onPressed: () async {
               await Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SettingsScreen()));
@@ -294,19 +303,6 @@ class _HomeScreenState extends State<HomeScreen> {
           _load();
         },
         child: const Icon(Icons.add),
-      ),
-      bottomNavigationBar: NavigationBar(
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.calendar_today), label: 'Записи'),
-          NavigationDestination(icon: Icon(Icons.people), label: 'Клиенты'),
-        ],
-        onDestinationSelected: (i) {
-          if (i == 1) {
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ClientsScreen()));
-          }
-        },
-        selectedIndex: 0,
       ),
     );
   }
