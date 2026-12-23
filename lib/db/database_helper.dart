@@ -35,6 +35,8 @@ class DatabaseHelper {
     ''');
   }
 
+  // ---------- Клиенты ----------
+
   Future<List<Client>> getClients() async {
     final d = await db;
     final rows = await d.query('clients', orderBy: 'name');
@@ -46,23 +48,27 @@ class DatabaseHelper {
     return d.insert('clients', c.toMap());
   }
 
-  Future<List<Appointment>> getAllAppointments() async {
-  final d = await db;
-  final rows = await d.query('appointments', orderBy: 'start');
-  return rows.map((e) => Appointment.fromMap(e)).toList();
-}
+  Future<void> clearClients() async {
+    final d = await db;
+    await d.delete('clients');
+  }
 
-Future<void> clearAppointments() async {
-  final d = await db;
-  await d.delete('appointments');
-}
+  // ---------- Записи ----------
 
-Future<void> clearClients() async {
-  final d = await db;
-  await d.delete('clients');
-}
+  Future<List<Appointment>> getAppointmentsForDay(DateTime day) async {
+    final d = await db;
+    final start = DateTime(day.year, day.month, day.day);
+    final end = start.add(const Duration(days: 1));
+    final rows = await d.query(
+      'appointments',
+      where: 'start >= ? AND start < ? AND canceled = 0',
+      whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+      orderBy: 'start',
+    );
+    return rows.map((e) => Appointment.fromMap(e)).toList();
+  }
 
-  /// Возвращает множество дат (без времени), на которые есть активные записи.
+  /// Все даты (без времени), на которые есть активные записи.
   Future<Set<DateTime>> getDaysWithAppointments() async {
     final d = await db;
     final rows = await d.query(
@@ -78,6 +84,12 @@ Future<void> clearClients() async {
     return result;
   }
 
+  Future<List<Appointment>> getAllAppointments() async {
+    final d = await db;
+    final rows = await d.query('appointments', orderBy: 'start');
+    return rows.map((e) => Appointment.fromMap(e)).toList();
+  }
+
   Future<int> insertAppointment(Appointment a) async {
     final d = await db;
     return d.insert('appointments', a.toMap());
@@ -91,5 +103,10 @@ Future<void> clearClients() async {
   Future<void> cancelAppointment(int id) async {
     final d = await db;
     await d.update('appointments', {'canceled': 1}, where: 'id=?', whereArgs: [id]);
+  }
+
+  Future<void> clearAppointments() async {
+    final d = await db;
+    await d.delete('appointments');
   }
 }
