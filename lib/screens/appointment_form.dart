@@ -16,12 +16,12 @@ class AppointmentForm extends StatefulWidget {
 
 class _AppointmentFormState extends State<AppointmentForm> {
   final _nameCtrl = TextEditingController();
-  final _phoneCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
   final _speech = SpeechToText();
 
   TimeOfDay? _time;
-  bool _listening = false;
+  String? _activeField; // 'name' | 'note' | null
+  bool _speechReady = false;
 
   @override
   void initState() {
@@ -29,24 +29,62 @@ class _AppointmentFormState extends State<AppointmentForm> {
     if (widget.existing != null) {
       final a = widget.existing!;
       _nameCtrl.text = a.clientName;
-      _phoneCtrl.text = a.clientPhone;
       _noteCtrl.text = a.note;
       _time = TimeOfDay(hour: a.start.hour, minute: a.start.minute);
     }
   }
 
-  Future<void> _voiceInput() async {
-    if (!await _speech.initialize()) return;
-    setState(() => _listening = true);
-    await _speech.listen(
-      localeId: 'ru_RU',
-      onResult: (r) => _nameCtrl.text = r.recognizedWords,
+  Future<bool> _ensureSpeech() async {
+    if (_speechReady) return true;
+    _speechReady = await _speech.initialize(
+      onStatus: (status) {
+        if (status == 'done' || status == 'notListening') {
+          if (mounted) setState(() => _activeField = null);
+        }
+      },
+      onError: (err) {
+        if (mounted) setState(() => _activeField = null);
+      },
     );
+    return _speechReady;
   }
 
-  Future<void> _stopVoice() async {
-    await _speech.stop();
-    setState(() => _listening = false);
+  Future<void> _toggleVoice(String field) async {
+    if (_activeField == field) {
+      await _speech.stop();
+      if (mounted) setState(() => _activeField = null);
+      return;
+    }
+
+    final ok = await _ensureSpeech();
+    if (!ok) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Голосовой ввод недоступен')),
+        );
+      }
+      return;
+    }
+
+    setState(() => _activeField = field);
+
+    final ctrl = field == 'name' ? _nameCtrl : _noteCtrl;
+    final baseText = ctrl.text;
+
+    await _speech.listen(
+      localeId: 'ru_RU',
+      listenOptions: SpeechListenOptions(
+        partialResults: true,
+        cancelOnError: true,
+      ),
+      onResult: (r) {
+        if (!mounted) return;
+        final spoken = r.recognizedWords;
+        ctrl.text = baseText.isEmpty ? spoken : '$baseText $spoken';
+        ctrl.selection =
+            TextSelection.collapsed(offset: ctrl.text.length);
+      },
+    );
   }
 
   Future<void> _pickTime() async {
@@ -64,14 +102,19 @@ class _AppointmentFormState extends State<AppointmentForm> {
       );
       return;
     }
+
     final start = DateTime(
-      widget.day.year, widget.day.month, widget.day.day,
-      _time!.hour, _time!.minute,
+      widget.day.year,
+      widget.day.month,
+      widget.day.day,
+      _time!.hour,
+      _time!.minute,
     );
+
     final appt = Appointment(
       id: widget.existing?.id,
       clientName: _nameCtrl.text.trim(),
-      clientPhone: _phoneCtrl.text.trim(),
+      clientPhone: widget.existing?.clientPhone ?? '',
       start: start,
       note: _noteCtrl.text.trim(),
     );
@@ -91,7 +134,16 @@ class _AppointmentFormState extends State<AppointmentForm> {
     } else {
       await DatabaseHelper.instance.updateAppointment(appt);
     }
+
     if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  void dispose() {
+    _speech.stop();
+    _nameCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -108,19 +160,16 @@ class _AppointmentFormState extends State<AppointmentForm> {
           const SizedBox(height: 12),
           TextField(
             controller: _nameCtrl,
+            textCapitalization: TextCapitalization.words,
             decoration: InputDecoration(
               labelText: 'Имя клиента',
               suffixIcon: IconButton(
-                icon: Icon(_listening ? Icons.stop : Icons.mic),
-                onPressed: _listening ? _stopVoice : _voiceInput,
+                icon: Icon(
+                  _activeField == 'name' ? Icons.stop : Icons.mic,
+                ),
+                onPressed: () => _toggleVoice('name'),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _phoneCtrl,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Телефон'),
           ),
           const SizedBox(height: 12),
           ListTile(
@@ -137,7 +186,17 @@ class _AppointmentFormState extends State<AppointmentForm> {
           const SizedBox(height: 12),
           TextField(
             controller: _noteCtrl,
-            decoration: const InputDecoration(labelText: 'Заметка'),
+            maxLines: null,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: 'Заметка',
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _activeField == 'note' ? Icons.stop : Icons.mic,
+                ),
+                onPressed: () => _toggleVoice('note'),
+              ),
+            ),
           ),
           const SizedBox(height: 24),
           FilledButton(onPressed: _save, child: const Text('Сохранить')),
