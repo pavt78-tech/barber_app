@@ -71,6 +71,10 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             calendarFormat: CalendarFormat.month,
             rowHeight: 42,
+            headerStyle: const HeaderStyle(
+              formatButtonVisible: false,
+              titleCentered: true,
+            ),
             eventLoader: (day) {
               final d = DateTime(day.year, day.month, day.day);
               return _daysWithAppts.contains(d) ? [true] : [];
