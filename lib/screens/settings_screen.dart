@@ -175,6 +175,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _exportData() async {
+    try {
+      final file = await BackupService.instance.saveBackupToFile();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Сохранено: ${file.path}'),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка экспорта: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _importData() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      if (result == null || result.files.single.path == null) return;
+      final file = File(result.files.single.path!);
+      final json = await file.readAsString();
+      final count = await BackupService.instance.importJson(json);
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Восстановлено записей: $count')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка импорта: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final df = DateFormat('d MMMM yyyy', 'ru_RU');
@@ -199,6 +244,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             trailing: const Icon(Icons.arrow_drop_down),
             onTap: _chooseSchedule,
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.upload_file),
+            title: const Text('Экспорт данных'),
+            subtitle: const Text('Сохранить копию в файл barber_backup.json'),
+            onTap: _exportData,
+          ),
+          ListTile(
+            leading: const Icon(Icons.download),
+            title: const Text('Импорт данных'),
+            subtitle: const Text('Восстановить записи из barber_backup.json'),
+            onTap: _importData,
           ),
         ],
       ),
