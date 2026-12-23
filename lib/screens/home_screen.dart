@@ -32,10 +32,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final list = await DatabaseHelper.instance.getAppointmentsForDay(_selectedDay);
     final days = await DatabaseHelper.instance.getDaysWithAppointments();
 
-    final first = DateTime(_focusedDay.year, _focusedDay.month, 1)
-        .subtract(const Duration(days: 10));
-    final last = DateTime(_focusedDay.year, _focusedDay.month + 1, 0)
-        .add(const Duration(days: 10));
+    // Считаем рабочие дни с запасом ±1 год,
+    // чтобы подсветка была и на соседних месяцах (например, 30 ноября и 1 января)
+    final first = DateTime(_focusedDay.year - 1, 1, 1);
+    final last = DateTime(_focusedDay.year + 1, 12, 31);
     final workDays = await ScheduleService.instance.getWorkDays(first, last);
 
     setState(() {
@@ -81,7 +81,6 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             onPageChanged: (focused) {
               setState(() => _focusedDay = focused);
-              _load();
             },
             calendarFormat: CalendarFormat.month,
             rowHeight: 44,
