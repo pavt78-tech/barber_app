@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:table_calendar/table_calendar.dart';
 import '../services/notification_service.dart';
+import '../services/schedule_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -9,6 +12,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String _time = '08:00';
+  String _scheduleType = 'none';
+  DateTime? _scheduleStart;
 
   @override
   void initState() {
@@ -18,10 +23,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _load() async {
     final t = await NotificationService.instance.getReminderTime();
-    setState(() => _time = t);
+    final type = await ScheduleService.instance.getType();
+    final start = await ScheduleService.instance.getStart();
+    setState(() {
+      _time = t;
+      _scheduleType = type;
+      _scheduleStart = start;
+    });
   }
 
-  Future<void> _pick() async {
+  Future<void> _pickReminderTime() async {
     final parts = _time.split(':');
     final t = await showTimePicker(
       context: context,
@@ -41,8 +52,129 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _chooseSchedule() async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => SimpleDialog(
+        title: const Text('График работы'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, '5_2'),
+            child: const Text('5 дневка (Пн–Пт)'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, '3_3'),
+            child: const Text('3 через 3'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, '2_2'),
+            child: const Text('2 через 2'),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(context, 'none'),
+            child: const Text('Не задано'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == null) return;
+
+    if (result == '5_2') {
+      await ScheduleService.instance.setSchedule('5_2', null);
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('График: 5 дневка')),
+        );
+      }
+      return;
+    }
+
+    if (result == 'none') {
+      await ScheduleService.instance.clear();
+      await _load();
+      return;
+    }
+
+    // Для 3/3 и 2/2 — выбрать первый рабочий день
+    DateTime focused = DateTime.now();
+    DateTime? picked;
+    final chosen = await showDialog<DateTime>(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (context, setLocal) {
+          return AlertDialog(
+            title: const Text('Первый рабочий день'),
+            content: SizedBox(
+              width: 320,
+              height: 380,
+              child: TableCalendar(
+                firstDay: DateTime.utc(2020, 1, 1),
+                lastDay: DateTime.utc(2100, 1, 1),
+                focusedDay: focused,
+                locale: 'ru_RU',
+                calendarFormat: CalendarFormat.month,
+                headerStyle: const HeaderStyle(
+                  formatButtonVisible: false,
+                  titleCentered: true,
+                ),
+                selectedDayPredicate: (d) => isSameDay(d, picked),
+                onDaySelected: (selected, f) {
+                  setLocal(() {
+                    picked = selected;
+                    focused = f;
+                  });
+                },
+                onPageChanged: (f) => focused = f,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Отмена'),
+              ),
+              TextButton(
+                onPressed: () {
+                  if (picked != null) Navigator.pop(context, picked);
+                },
+                child: const Text('Выбрать'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (chosen == null) return;
+
+    await ScheduleService.instance.setSchedule(result, chosen);
+    await _load();
+    if (mounted) {
+      final label = result == '3_3' ? '3 через 3' : '2 через 2';
+      final df = DateFormat('d MMMM yyyy', 'ru_RU');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('График: $label, старт ${df.format(chosen)}')),
+      );
+    }
+  }
+
+  String _scheduleLabel() {
+    switch (_scheduleType) {
+      case '5_2':
+        return '5 дневка (Пн–Пт)';
+      case '3_3':
+        return '3 через 3';
+      case '2_2':
+        return '2 через 2';
+      default:
+        return 'Не задано';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final df = DateFormat('d MMMM yyyy', 'ru_RU');
     return Scaffold(
       appBar: AppBar(title: const Text('Настройки')),
       body: ListView(
@@ -52,7 +184,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text('Напоминание утром'),
             subtitle: Text('Ежедневно в $_time — список записей на день'),
             trailing: const Icon(Icons.edit),
-            onTap: _pick,
+            onTap: _pickReminderTime,
+          ),
+          ListTile(
+            leading: const Icon(Icons.work_outline),
+            title: const Text('График основной работы'),
+            subtitle: Text(
+              _scheduleType == '3_3' || _scheduleType == '2_2'
+                  ? '${_scheduleLabel()}${_scheduleStart != null ? ', старт ${df.format(_scheduleStart!)}' : ''}'
+                  : _scheduleLabel(),
+            ),
+            trailing: const Icon(Icons.arrow_drop_down),
+            onTap: _chooseSchedule,
           ),
         ],
       ),
