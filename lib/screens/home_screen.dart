@@ -32,7 +32,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final list = await DatabaseHelper.instance.getAppointmentsForDay(_selectedDay);
     final days = await DatabaseHelper.instance.getDaysWithAppointments();
 
-    // Рабочие дни в диапазоне отображаемого месяца (с запасом)
     final first = DateTime(_focusedDay.year, _focusedDay.month, 1)
         .subtract(const Duration(days: 10));
     final last = DateTime(_focusedDay.year, _focusedDay.month + 1, 0)
@@ -101,10 +100,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 final isWork = _workDays.contains(d);
 
                 Color? circleColor;
-                if (hasAppt) {
-                  circleColor = Colors.lightBlue.shade100;
-                } else if (isWork) {
+                Color? textColor;
+                if (isWork) {
                   circleColor = Colors.pink.shade100;
+                  textColor = Colors.pink.shade900;
+                } else if (hasAppt) {
+                  circleColor = Colors.lightBlue.shade100;
+                  textColor = Colors.lightBlue.shade900;
                 }
 
                 return Column(
@@ -124,13 +126,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         '${day.day}',
                         style: TextStyle(
                           fontSize: 14,
-                          color: hasAppt
-                              ? Colors.lightBlue.shade900
-                              : isWork
-                                  ? Colors.pink.shade900
-                                  : null,
-                          fontWeight:
-                              (hasAppt || isWork) ? FontWeight.w600 : null,
+                          color: textColor,
+                          fontWeight: (isWork || hasAppt)
+                              ? FontWeight.w600
+                              : null,
                         ),
                       ),
                     ),
@@ -156,12 +155,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 Color circleColor;
                 Color textColor;
-                if (hasAppt) {
-                  circleColor = Colors.lightBlue.shade100;
-                  textColor = Colors.lightBlue.shade900;
-                } else if (isWork) {
+                if (isWork) {
                   circleColor = Colors.pink.shade100;
                   textColor = Colors.pink.shade900;
+                } else if (hasAppt) {
+                  circleColor = Colors.lightBlue.shade100;
+                  textColor = Colors.lightBlue.shade900;
                 } else {
                   circleColor = Colors.brown.withOpacity(0.15);
                   textColor = Colors.brown;
@@ -208,10 +207,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 final isWork = _workDays.contains(d);
 
                 Color circleColor;
-                if (hasAppt) {
-                  circleColor = Colors.lightBlue.shade700;
-                } else if (isWork) {
+                if (isWork) {
                   circleColor = Colors.pink.shade400;
+                } else if (hasAppt) {
+                  circleColor = Colors.lightBlue.shade700;
                 } else {
                   circleColor = Colors.brown;
                 }
