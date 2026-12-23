@@ -27,18 +27,14 @@ android {
         versionName = flutter.versionName
     }
 
-    //buildTypes {
-     //   release {
-      //      signingConfig = signingConfigs.getByName("debug")
-       // }
-       buildTypes {
+    
+    buildTypes {
     release {
         signingConfig = signingConfigs.getByName("debug")
         isMinifyEnabled = false
         isShrinkResources = false
-    }
-}
-    //}
+            }
+}  
 }
 
 dependencies {
