@@ -18,6 +18,7 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime _focusedDay = DateTime.now();
   DateTime _selectedDay = DateTime.now();
   List<Appointment> _appts = [];
+  Set<DateTime> _daysWithAppts = {};
 
   @override
   void initState() {
@@ -27,7 +28,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     final list = await DatabaseHelper.instance.getAppointmentsForDay(_selectedDay);
-    setState(() => _appts = list);
+    final days = await DatabaseHelper.instance.getDaysWithAppointments();
+    setState(() {
+      _appts = list;
+      _daysWithAppts = days;
+    });
   }
 
   @override
@@ -65,6 +70,69 @@ class _HomeScreenState extends State<HomeScreen> {
               _load();
             },
             calendarFormat: CalendarFormat.month,
+            eventLoader: (day) {
+              final d = DateTime(day.year, day.month, day.day);
+              return _daysWithAppts.contains(d) ? [true] : [];
+            },
+            calendarBuilders: CalendarBuilders(
+              defaultBuilder: (context, day, focusedDay) {
+                final d = DateTime(day.year, day.month, day.day);
+                final hasAppt = _daysWithAppts.contains(d);
+                return Container(
+                  margin: const EdgeInsets.all(4),
+                  alignment: Alignment.center,
+                  decoration: hasAppt
+                      ? BoxDecoration(
+                          color: Colors.brown.withOpacity(0.25),
+                          shape: BoxShape.circle,
+                        )
+                      : null,
+                  child: Text(
+                    '${day.day}',
+                    style: TextStyle(
+                      color: hasAppt ? Colors.brown.shade800 : null,
+                      fontWeight: hasAppt ? FontWeight.bold : null,
+                    ),
+                  ),
+                );
+              },
+              todayBuilder: (context, day, focusedDay) {
+                final d = DateTime(day.year, day.month, day.day);
+                final hasAppt = _daysWithAppts.contains(d);
+                return Container(
+                  margin: const EdgeInsets.all(4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: hasAppt
+                        ? Colors.brown.withOpacity(0.4)
+                        : Colors.brown.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${day.day}',
+                    style: const TextStyle(
+                        color: Colors.brown, fontWeight: FontWeight.bold),
+                  ),
+                );
+              },
+              selectedBuilder: (context, day, focusedDay) {
+                final d = DateTime(day.year, day.month, day.day);
+                final hasAppt = _daysWithAppts.contains(d);
+                return Container(
+                  margin: const EdgeInsets.all(4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: hasAppt ? Colors.brown : Colors.brown.shade300,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${day.day}',
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold),
+                  ),
+                );
+              },
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(8),
