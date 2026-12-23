@@ -84,7 +84,12 @@ class _HomeScreenState extends State<HomeScreen> {
               _load();
             },
             calendarFormat: CalendarFormat.month,
-            rowHeight: 42,
+            rowHeight: 44,
+            daysOfWeekHeight: 28,
+            daysOfWeekStyle: DaysOfWeekStyle(
+              weekdayStyle: const TextStyle(fontSize: 12, color: Colors.black87),
+              weekendStyle: const TextStyle(fontSize: 12, color: Colors.redAccent),
+            ),
             headerStyle: const HeaderStyle(
               formatButtonVisible: false,
               titleCentered: true,
@@ -301,7 +306,28 @@ class _HomeScreenState extends State<HomeScreen> {
                           _load();
                         },
                         child: ListTile(
-                          leading: CircleAvatar(child: Text(df.format(a.start))),
+                          leading: Container(
+                            width: 52,
+                            height: 52,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(
+                              color: Colors.brown,
+                              shape: BoxShape.circle,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Padding(
+                                padding: const EdgeInsets.all(6),
+                                child: Text(
+                                  df.format(a.start),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                           title: Text(a.clientName),
                           subtitle: a.note.isEmpty ? null : Text(a.note),
                           onTap: () async {
