@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../db/database_helper.dart';
 import '../models/appointment.dart';
+import '../services/schedule_service.dart';
 import 'appointment_form.dart';
 import 'clients_screen.dart';
 import 'settings_screen.dart';
@@ -19,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
   DateTime _selectedDay = DateTime.now();
   List<Appointment> _appts = [];
   Set<DateTime> _daysWithAppts = {};
+  Set<DateTime> _workDays = {};
 
   @override
   void initState() {
@@ -29,9 +31,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load() async {
     final list = await DatabaseHelper.instance.getAppointmentsForDay(_selectedDay);
     final days = await DatabaseHelper.instance.getDaysWithAppointments();
+
+    // Рабочие дни в диапазоне отображаемого месяца (с запасом)
+    final first = DateTime(_focusedDay.year, _focusedDay.month, 1)
+        .subtract(const Duration(days: 10));
+    final last = DateTime(_focusedDay.year, _focusedDay.month + 1, 0)
+        .add(const Duration(days: 10));
+    final workDays = await ScheduleService.instance.getWorkDays(first, last);
+
     setState(() {
       _appts = list;
       _daysWithAppts = days;
+      _workDays = workDays;
     });
   }
 
@@ -69,6 +80,10 @@ class _HomeScreenState extends State<HomeScreen> {
               });
               _load();
             },
+            onPageChanged: (focused) {
+              setState(() => _focusedDay = focused);
+              _load();
+            },
             calendarFormat: CalendarFormat.month,
             rowHeight: 42,
             headerStyle: const HeaderStyle(
@@ -83,6 +98,15 @@ class _HomeScreenState extends State<HomeScreen> {
               defaultBuilder: (context, day, focusedDay) {
                 final d = DateTime(day.year, day.month, day.day);
                 final hasAppt = _daysWithAppts.contains(d);
+                final isWork = _workDays.contains(d);
+
+                Color? circleColor;
+                if (hasAppt) {
+                  circleColor = Colors.lightBlue.shade100;
+                } else if (isWork) {
+                  circleColor = Colors.pink.shade100;
+                }
+
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -90,9 +114,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: 28,
                       height: 28,
                       alignment: Alignment.center,
-                      decoration: hasAppt
+                      decoration: circleColor != null
                           ? BoxDecoration(
-                              color: Colors.lightBlue.shade100,
+                              color: circleColor,
                               shape: BoxShape.circle,
                             )
                           : null,
@@ -100,8 +124,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         '${day.day}',
                         style: TextStyle(
                           fontSize: 14,
-                          color: hasAppt ? Colors.lightBlue.shade900 : null,
-                          fontWeight: hasAppt ? FontWeight.w600 : null,
+                          color: hasAppt
+                              ? Colors.lightBlue.shade900
+                              : isWork
+                                  ? Colors.pink.shade900
+                                  : null,
+                          fontWeight:
+                              (hasAppt || isWork) ? FontWeight.w600 : null,
                         ),
                       ),
                     ),
@@ -123,6 +152,21 @@ class _HomeScreenState extends State<HomeScreen> {
               todayBuilder: (context, day, focusedDay) {
                 final d = DateTime(day.year, day.month, day.day);
                 final hasAppt = _daysWithAppts.contains(d);
+                final isWork = _workDays.contains(d);
+
+                Color circleColor;
+                Color textColor;
+                if (hasAppt) {
+                  circleColor = Colors.lightBlue.shade100;
+                  textColor = Colors.lightBlue.shade900;
+                } else if (isWork) {
+                  circleColor = Colors.pink.shade100;
+                  textColor = Colors.pink.shade900;
+                } else {
+                  circleColor = Colors.brown.withOpacity(0.15);
+                  textColor = Colors.brown;
+                }
+
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -131,15 +175,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 28,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: hasAppt
-                            ? Colors.lightBlue.shade100
-                            : Colors.brown.withOpacity(0.15),
+                        color: circleColor,
                         shape: BoxShape.circle,
                       ),
                       child: Text(
                         '${day.day}',
                         style: TextStyle(
-                          color: hasAppt ? Colors.lightBlue.shade900 : Colors.brown,
+                          color: textColor,
                           fontWeight: FontWeight.bold,
                           fontSize: 14,
                         ),
@@ -163,6 +205,17 @@ class _HomeScreenState extends State<HomeScreen> {
               selectedBuilder: (context, day, focusedDay) {
                 final d = DateTime(day.year, day.month, day.day);
                 final hasAppt = _daysWithAppts.contains(d);
+                final isWork = _workDays.contains(d);
+
+                Color circleColor;
+                if (hasAppt) {
+                  circleColor = Colors.lightBlue.shade700;
+                } else if (isWork) {
+                  circleColor = Colors.pink.shade400;
+                } else {
+                  circleColor = Colors.brown;
+                }
+
                 return Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -171,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       height: 28,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: hasAppt ? Colors.lightBlue.shade700 : Colors.brown,
+                        color: circleColor,
                         shape: BoxShape.circle,
                       ),
                       child: Text(
