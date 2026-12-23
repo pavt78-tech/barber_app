@@ -72,7 +72,7 @@ class _AppointmentFormState extends State<AppointmentForm> {
     final baseText = ctrl.text;
 
     await _speech.listen(
-      localeId: 'ru_RU',
+      localeId: 'ru-RU',
       listenOptions: SpeechListenOptions(
         partialResults: true,
         cancelOnError: true,
