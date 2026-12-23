@@ -70,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _load();
             },
             calendarFormat: CalendarFormat.month,
+            rowHeight: 42,
             eventLoader: (day) {
               final d = DateTime(day.year, day.month, day.day);
               return _daysWithAppts.contains(d) ? [true] : [];
@@ -78,58 +79,119 @@ class _HomeScreenState extends State<HomeScreen> {
               defaultBuilder: (context, day, focusedDay) {
                 final d = DateTime(day.year, day.month, day.day);
                 final hasAppt = _daysWithAppts.contains(d);
-                return Container(
-                  margin: const EdgeInsets.all(4),
-                  alignment: Alignment.center,
-                  decoration: hasAppt
-                      ? BoxDecoration(
-                          color: Colors.brown.withOpacity(0.25),
-                          shape: BoxShape.circle,
-                        )
-                      : null,
-                  child: Text(
-                    '${day.day}',
-                    style: TextStyle(
-                      color: hasAppt ? Colors.brown.shade800 : null,
-                      fontWeight: hasAppt ? FontWeight.bold : null,
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: hasAppt
+                          ? BoxDecoration(
+                              color: Colors.lightBlue.shade100,
+                              shape: BoxShape.circle,
+                            )
+                          : null,
+                      child: Text(
+                        '${day.day}',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: hasAppt ? Colors.lightBlue.shade900 : null,
+                          fontWeight: hasAppt ? FontWeight.w600 : null,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    if (hasAppt)
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.lightBlue.shade700,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 5),
+                  ],
                 );
               },
               todayBuilder: (context, day, focusedDay) {
                 final d = DateTime(day.year, day.month, day.day);
                 final hasAppt = _daysWithAppts.contains(d);
-                return Container(
-                  margin: const EdgeInsets.all(4),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: hasAppt
-                        ? Colors.brown.withOpacity(0.4)
-                        : Colors.brown.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${day.day}',
-                    style: const TextStyle(
-                        color: Colors.brown, fontWeight: FontWeight.bold),
-                  ),
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: hasAppt
+                            ? Colors.lightBlue.shade100
+                            : Colors.brown.withOpacity(0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${day.day}',
+                        style: TextStyle(
+                          color: hasAppt ? Colors.lightBlue.shade900 : Colors.brown,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    if (hasAppt)
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.lightBlue.shade700,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 5),
+                  ],
                 );
               },
               selectedBuilder: (context, day, focusedDay) {
                 final d = DateTime(day.year, day.month, day.day);
                 final hasAppt = _daysWithAppts.contains(d);
-                return Container(
-                  margin: const EdgeInsets.all(4),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: hasAppt ? Colors.brown : Colors.brown.shade300,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    '${day.day}',
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: hasAppt ? Colors.lightBlue.shade700 : Colors.brown,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '${day.day}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    if (hasAppt)
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.lightBlue.shade700,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 5),
+                  ],
                 );
               },
             ),
