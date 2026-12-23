@@ -28,21 +28,99 @@ class _HomeScreenState extends State<HomeScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({DateTime? baseDay}) async {
     final list = await DatabaseHelper.instance.getAppointmentsForDay(_selectedDay);
     final days = await DatabaseHelper.instance.getDaysWithAppointments();
 
-    // Считаем рабочие дни с запасом ±1 год,
-    // чтобы подсветка была и на соседних месяцах (например, 30 ноября и 1 января)
-    final first = DateTime(_focusedDay.year - 1, 1, 1);
-    final last = DateTime(_focusedDay.year + 1, 12, 31);
+    final base = baseDay ?? _focusedDay;
+    // Запас ±1 год, чтобы подсветка работала и на соседних месяцах
+    final first = DateTime(base.year - 1, 1, 1);
+    final last = DateTime(base.year + 1, 12, 31);
     final workDays = await ScheduleService.instance.getWorkDays(first, last);
 
+    if (!mounted) return;
     setState(() {
       _appts = list;
       _daysWithAppts = days;
       _workDays = workDays;
     });
+  }
+
+  Widget _buildDayCell(
+    BuildContext context,
+    DateTime day, {
+    bool outside = false,
+    bool selected = false,
+    bool today = false,
+  }) {
+    final d = DateTime(day.year, day.month, day.day);
+    final hasAppt = _daysWithAppts.contains(d);
+    final isWork = _workDays.contains(d);
+
+    Color? circleColor;
+    Color? textColor;
+    bool whiteText = false;
+
+    if (selected) {
+      if (isWork) {
+        circleColor = Colors.pink.shade400;
+      } else if (hasAppt) {
+        circleColor = Colors.lightBlue.shade700;
+      } else {
+        circleColor = Colors.brown;
+      }
+      whiteText = true;
+    } else if (isWork) {
+      circleColor = Colors.pink.shade100;
+      textColor = Colors.pink.shade900;
+    } else if (hasAppt) {
+      circleColor = Colors.lightBlue.shade100;
+      textColor = Colors.lightBlue.shade900;
+    } else if (today) {
+      circleColor = Colors.brown.withOpacity(0.15);
+      textColor = Colors.brown;
+    } else if (outside) {
+      textColor = Colors.grey;
+    }
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: circleColor != null
+              ? BoxDecoration(
+                  color: circleColor,
+                  shape: BoxShape.circle,
+                )
+              : null,
+          child: Text(
+            '${day.day}',
+            style: TextStyle(
+              fontSize: 14,
+              color: whiteText ? Colors.white : textColor,
+              fontWeight: (isWork || hasAppt || today || selected)
+                  ? FontWeight.w600
+                  : null,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        if (hasAppt)
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: Colors.lightBlue.shade700,
+              shape: BoxShape.circle,
+            ),
+          )
+        else
+          const SizedBox(height: 5),
+      ],
+    );
   }
 
   @override
@@ -81,6 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             onPageChanged: (focused) {
               setState(() => _focusedDay = focused);
+              _load(baseDay: focused);
             },
             calendarFormat: CalendarFormat.month,
             rowHeight: 44,
@@ -99,160 +178,16 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             calendarBuilders: CalendarBuilders(
               defaultBuilder: (context, day, focusedDay) {
-                final d = DateTime(day.year, day.month, day.day);
-                final hasAppt = _daysWithAppts.contains(d);
-                final isWork = _workDays.contains(d);
-
-                Color? circleColor;
-                Color? textColor;
-                if (isWork) {
-                  circleColor = Colors.pink.shade100;
-                  textColor = Colors.pink.shade900;
-                } else if (hasAppt) {
-                  circleColor = Colors.lightBlue.shade100;
-                  textColor = Colors.lightBlue.shade900;
-                }
-
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: circleColor != null
-                          ? BoxDecoration(
-                              color: circleColor,
-                              shape: BoxShape.circle,
-                            )
-                          : null,
-                      child: Text(
-                        '${day.day}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: textColor,
-                          fontWeight: (isWork || hasAppt)
-                              ? FontWeight.w600
-                              : null,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    if (hasAppt)
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Colors.lightBlue.shade700,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    else
-                      const SizedBox(height: 5),
-                  ],
-                );
+                return _buildDayCell(context, day);
+              },
+              outsideBuilder: (context, day, focusedDay) {
+                return _buildDayCell(context, day, outside: true);
               },
               todayBuilder: (context, day, focusedDay) {
-                final d = DateTime(day.year, day.month, day.day);
-                final hasAppt = _daysWithAppts.contains(d);
-                final isWork = _workDays.contains(d);
-
-                Color circleColor;
-                Color textColor;
-                if (isWork) {
-                  circleColor = Colors.pink.shade100;
-                  textColor = Colors.pink.shade900;
-                } else if (hasAppt) {
-                  circleColor = Colors.lightBlue.shade100;
-                  textColor = Colors.lightBlue.shade900;
-                } else {
-                  circleColor = Colors.brown.withOpacity(0.15);
-                  textColor = Colors.brown;
-                }
-
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: circleColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '${day.day}',
-                        style: TextStyle(
-                          color: textColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    if (hasAppt)
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Colors.lightBlue.shade700,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    else
-                      const SizedBox(height: 5),
-                  ],
-                );
+                return _buildDayCell(context, day, today: true);
               },
               selectedBuilder: (context, day, focusedDay) {
-                final d = DateTime(day.year, day.month, day.day);
-                final hasAppt = _daysWithAppts.contains(d);
-                final isWork = _workDays.contains(d);
-
-                Color circleColor;
-                if (isWork) {
-                  circleColor = Colors.pink.shade400;
-                } else if (hasAppt) {
-                  circleColor = Colors.lightBlue.shade700;
-                } else {
-                  circleColor = Colors.brown;
-                }
-
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: circleColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '${day.day}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    if (hasAppt)
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: Colors.lightBlue.shade700,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    else
-                      const SizedBox(height: 5),
-                  ],
-                );
+                return _buildDayCell(context, day, selected: true);
               },
             ),
           ),
