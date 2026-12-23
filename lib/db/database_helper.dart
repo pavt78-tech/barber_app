@@ -46,18 +46,21 @@ class DatabaseHelper {
     return d.insert('clients', c.toMap());
   }
 
-  Future<List<Appointment>> getAppointmentsForDay(DateTime day) async {
-    final d = await db;
-    final start = DateTime(day.year, day.month, day.day);
-    final end = start.add(const Duration(days: 1));
-    final rows = await d.query(
-      'appointments',
-      where: 'start >= ? AND start < ? AND canceled = 0',
-      whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
-      orderBy: 'start',
-    );
-    return rows.map((e) => Appointment.fromMap(e)).toList();
-  }
+  Future<List<Appointment>> getAllAppointments() async {
+  final d = await db;
+  final rows = await d.query('appointments', orderBy: 'start');
+  return rows.map((e) => Appointment.fromMap(e)).toList();
+}
+
+Future<void> clearAppointments() async {
+  final d = await db;
+  await d.delete('appointments');
+}
+
+Future<void> clearClients() async {
+  final d = await db;
+  await d.delete('clients');
+}
 
   /// Возвращает множество дат (без времени), на которые есть активные записи.
   Future<Set<DateTime>> getDaysWithAppointments() async {
