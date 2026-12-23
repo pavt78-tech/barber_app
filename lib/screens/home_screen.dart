@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
               });
               _load();
             },
-            calendarFormat: CalendarFormat.week,
+            calendarFormat: CalendarFormat.month,
           ),
           Padding(
             padding: const EdgeInsets.all(8),
