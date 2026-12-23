@@ -37,14 +37,24 @@ class BackupService {
 
   /// Сохраняет JSON в папку Download (или Documents).
   Future<File> saveBackupToFile() async {
-    final json = await exportJson();
-    Directory? dir = await getDownloadsDirectory();
-    dir ??= await getExternalStorageDirectory();
-    dir ??= await getApplicationDocumentsDirectory();
-    final file = File(p.join(dir.path, 'barber_backup.json'));
-    await file.writeAsString(json);
-    return file;
+  final json = await exportJson();
+  
+  Directory? dir;
+  if (Platform.isAndroid) {
+    // Публичная папка Download (видна всем приложениям)
+    dir = Directory('/storage/emulated/0/Download');
+    if (!await dir.exists()) {
+      // fallback, если путь недоступен
+      dir = await getDownloadsDirectory();
+    }
+  } else {
+    dir = await getApplicationDocumentsDirectory();
   }
+  
+  final file = File(p.join(dir!.path, 'barber_backup.json'));
+  await file.writeAsString(json);
+  return file;
+}
 
   /// Импорт из JSON-строки. Возвращает количество восстановленных записей.
   Future<int> importJson(String jsonStr) async {
