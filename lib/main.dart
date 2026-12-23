@@ -3,12 +3,17 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'screens/home_screen.dart';
 import 'services/notification_service.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('ru_RU', null);
-  await NotificationService.instance.init();
-  await NotificationService.instance.scheduleDaily();
+
   runApp(const BarberApp());
+
+  // Инициализация уведомлений — в фоне, не блокируя первый кадр
+  Future(() async {
+    await initializeDateFormatting('ru_RU', null);
+    await NotificationService.instance.init();
+    await NotificationService.instance.scheduleDaily();
+  });
 }
 
 class BarberApp extends StatelessWidget {
