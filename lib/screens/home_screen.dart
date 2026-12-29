@@ -161,7 +161,8 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () async {
               await Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SettingsScreen()));
-              _load();
+              await _load();
+              await _refreshDebug();
             },
           ),
         ],
