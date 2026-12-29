@@ -25,12 +25,25 @@ class NotificationService {
     if (_inited) return;
 
     tzdata.initializeTimeZones();
+
+    String tzName = '';
     try {
-      final name = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(name));
-    } catch (_) {
+      tzName = await FlutterTimezone.getLocalTimezone();
+    } catch (e) {
+      debugPrint('TZ getLocalTimezone error: $e');
+    }
+
+    // Если определилось пусто или UTC — принудительно Europe/Minsk
+    if (tzName.isEmpty || tzName == 'UTC' || tzName == 'Etc/UTC') {
+      tzName = 'Europe/Minsk';
+    }
+    try {
+      tz.setLocalLocation(tz.getLocation(tzName));
+    } catch (e) {
+      debugPrint('TZ getLocation($tzName) error: $e');
       tz.setLocalLocation(tz.getLocation('Europe/Minsk'));
     }
+    debugPrint('TZ set: raw="$tzName", local="${tz.local.name}"');
 
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     await _plugin.initialize(
@@ -94,9 +107,6 @@ class NotificationService {
     final exactGranted =
         await androidPlugin?.canScheduleExactNotifications() ?? false;
 
-    debugPrint('NotificationService: exactGranted=$exactGranted, '
-        'scheduled=$scheduled');
-
     await _plugin.zonedSchedule(
       _dailyId,
       'Записи на сегодня',
@@ -121,18 +131,28 @@ class NotificationService {
     );
 
     final pending = await _plugin.pendingNotificationRequests();
-    debugPrint('NotificationService: pending=${pending.length} '
-        'ids=${pending.map((e) => e.id).toList()}');
+
+    _debugInfo =
+        'tz: ${tz.local.name}\n'
+        'now: $now\n'
+        'scheduled: $scheduled\n'
+        'exactGranted: $exactGranted\n'
+        'pending: ${pending.length} ${pending.map((e) => e.id).toList()}';
+    debugPrint(_debugInfo);
   }
 
   /// Обновляет отладочную строку для отображения на главном экране.
   Future<void> refreshDebug() async {
+    if (!_inited) await init();
+
     final t = await getReminderTime();
     final parts = t.split(':');
     final hour = int.parse(parts[0]);
     final minute = int.parse(parts[1]);
     final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    var scheduled = tz.TZDateTime(
+      tz.local, now.year, now.month, now.day, hour, minute,
+    );
     if (scheduled.isBefore(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
