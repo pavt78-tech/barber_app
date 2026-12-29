@@ -149,6 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
             focusedDay: _focusedDay,
             selectedDayPredicate: (d) => isSameDay(d, _selectedDay),
             locale: 'ru_RU',
+            startingDayOfWeek: StartingDayOfWeek.monday,
             onDaySelected: (selected, focused) {
               setState(() {
                 _selectedDay = selected;
