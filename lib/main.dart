@@ -3,14 +3,17 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'screens/home_screen.dart';
 import 'services/notification_service.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Локаль и даты нужны сразу — без них календарь не отрисуется
+  await initializeDateFormatting('ru_RU', null);
+
+  // Запускаем приложение сразу, не дожидаясь уведомлений
   runApp(const BarberApp());
 
-  // Инициализация уведомлений — в фоне, не блокируя первый кадр
+  // Инициализация уведомлений — в фоне, но ДО первого refreshDebug
   Future(() async {
-    await initializeDateFormatting('ru_RU', null);
     await NotificationService.instance.init();
     await NotificationService.instance.scheduleDaily();
   });
