@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -13,6 +14,8 @@ class NotificationService {
 
   final _plugin = FlutterLocalNotificationsPlugin();
   static const _dailyId = 1000;
+  static const _channelId = 'daily_channel';
+  static const _channelName = 'Ежедневное напоминание';
   bool _inited = false;
 
   Future<void> init() async {
@@ -31,14 +34,25 @@ class NotificationService {
       const InitializationSettings(android: android),
     );
 
+    // Явно создаём канал с высоким приоритетом
+    const channel = AndroidNotificationChannel(
+      _channelId,
+      _channelName,
+      description: 'Список записей на день',
+      importance: Importance.max,
+      playSound: true,
+      enableVibration: true,
+    );
     await _plugin
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
-    await _plugin
-        .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestExactAlarmsPermission();
+        ?.createNotificationChannel(channel);
+
+    // Разрешения
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await androidPlugin?.requestNotificationsPermission();
+    await androidPlugin?.requestExactAlarmsPermission();
 
     _inited = true;
   }
@@ -71,6 +85,15 @@ class NotificationService {
     }
 
     await _plugin.cancel(_dailyId);
+
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final exactGranted =
+        await androidPlugin?.canScheduleExactNotifications() ?? false;
+
+    debugPrint('NotificationService: exactGranted=$exactGranted, '
+        'scheduled=$scheduled');
+
     await _plugin.zonedSchedule(
       _dailyId,
       'Записи на сегодня',
@@ -78,19 +101,28 @@ class NotificationService {
       scheduled,
       const NotificationDetails(
         android: AndroidNotificationDetails(
-          'daily_channel',
-          'Ежедневное напоминание',
+          _channelId,
+          _channelName,
           channelDescription: 'Список записей на день',
-          importance: Importance.high,
-          priority: Priority.high,
+          importance: Importance.max,
+          priority: Priority.max,
           styleInformation: BigTextStyleInformation(''),
+          playSound: true,
+          enableVibration: true,
         ),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: exactGranted
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );
+
+    // Диагностика: сколько уведомлений реально запланировано
+    final pending = await _plugin.pendingNotificationRequests();
+    debugPrint('NotificationService: pending=${pending.length} '
+        'ids=${pending.map((e) => e.id).toList()}');
   }
 
   Future<String> _buildBody() async {
