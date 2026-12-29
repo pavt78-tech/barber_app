@@ -42,14 +42,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
       initialTime: TimeOfDay(
           hour: int.parse(parts[0]), minute: int.parse(parts[1])),
     );
-    if (t != null) {
-      final s =
-          '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    if (t == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Время не выбрано')),
+        );
+      }
+      return;
+    }
+    final s =
+        '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    try {
       await NotificationService.instance.setReminderTime(s);
+      final check = await NotificationService.instance.getReminderTime();
       setState(() => _time = s);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Напоминание на $s')),
+          SnackBar(content: Text('Сохранили: $s, в prefs: $check')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка: $e')),
         );
       }
     }
@@ -100,7 +115,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    // Для 3/3 и 2/2 — выбрать первый рабочий день
     DateTime focused = DateTime.now();
     DateTime? picked;
     final chosen = await showDialog<DateTime>(
