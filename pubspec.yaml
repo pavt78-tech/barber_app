@@ -11,7 +11,6 @@ dependencies:
     sdk: flutter
   path_provider: ^2.1.0
   file_picker: ^8.0.0
-  better_download_saver: ^0.0.1
   sqflite: ^2.3.0
   path: ^1.8.3
   table_calendar: ^3.1.0
