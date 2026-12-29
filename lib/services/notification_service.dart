@@ -18,6 +18,9 @@ class NotificationService {
   static const _channelName = 'Ежедневное напоминание';
   bool _inited = false;
 
+  String _debugInfo = '';
+  String get debugInfo => _debugInfo;
+
   Future<void> init() async {
     if (_inited) return;
 
@@ -94,8 +97,6 @@ class NotificationService {
     debugPrint('NotificationService: exactGranted=$exactGranted, '
         'scheduled=$scheduled');
 
-    // Всегда inexactAllowWhileIdle — не требует специального разрешения
-    // и не блокируется системой на Android 12+.
     await _plugin.zonedSchedule(
       _dailyId,
       'Записи на сегодня',
@@ -122,6 +123,33 @@ class NotificationService {
     final pending = await _plugin.pendingNotificationRequests();
     debugPrint('NotificationService: pending=${pending.length} '
         'ids=${pending.map((e) => e.id).toList()}');
+  }
+
+  /// Обновляет отладочную строку для отображения на главном экране.
+  Future<void> refreshDebug() async {
+    final t = await getReminderTime();
+    final parts = t.split(':');
+    final hour = int.parse(parts[0]);
+    final minute = int.parse(parts[1]);
+    final now = tz.TZDateTime.now(tz.local);
+    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (scheduled.isBefore(now)) {
+      scheduled = scheduled.add(const Duration(days: 1));
+    }
+
+    final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    final exactGranted =
+        await androidPlugin?.canScheduleExactNotifications() ?? false;
+    final pending = await _plugin.pendingNotificationRequests();
+
+    _debugInfo =
+        'tz: ${tz.local.name}\n'
+        'now: $now\n'
+        'scheduled: $scheduled\n'
+        'exactGranted: $exactGranted\n'
+        'pending: ${pending.length} ${pending.map((e) => e.id).toList()}';
+    debugPrint(_debugInfo);
   }
 
   Future<String> _buildBody() async {
