@@ -34,7 +34,7 @@ class NotificationService {
       const InitializationSettings(android: android),
     );
 
-    // Явно создаём канал с высоким приоритетом
+    // Канал с максимальным приоритетом
     const channel = AndroidNotificationChannel(
       _channelId,
       _channelName,
@@ -94,6 +94,8 @@ class NotificationService {
     debugPrint('NotificationService: exactGranted=$exactGranted, '
         'scheduled=$scheduled');
 
+    // Всегда inexactAllowWhileIdle — не требует специального разрешения
+    // и не блокируется системой на Android 12+.
     await _plugin.zonedSchedule(
       _dailyId,
       'Записи на сегодня',
@@ -111,15 +113,12 @@ class NotificationService {
           enableVibration: true,
         ),
       ),
-      androidScheduleMode: exactGranted
-          ? AndroidScheduleMode.exactAllowWhileIdle
-          : AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
     );
 
-    // Диагностика: сколько уведомлений реально запланировано
     final pending = await _plugin.pendingNotificationRequests();
     debugPrint('NotificationService: pending=${pending.length} '
         'ids=${pending.map((e) => e.id).toList()}');
