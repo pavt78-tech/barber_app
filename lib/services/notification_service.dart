@@ -33,7 +33,6 @@ class NotificationService {
       debugPrint('TZ getLocalTimezone error: $e');
     }
 
-    // Если определилось пусто или UTC — принудительно Europe/Minsk
     if (tzName.isEmpty || tzName == 'UTC' || tzName == 'Etc/UTC') {
       tzName = 'Europe/Minsk';
     }
@@ -50,7 +49,6 @@ class NotificationService {
       const InitializationSettings(android: android),
     );
 
-    // Канал с максимальным приоритетом
     const channel = AndroidNotificationChannel(
       _channelId,
       _channelName,
@@ -64,7 +62,6 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(channel);
 
-    // Разрешения
     final androidPlugin = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.requestNotificationsPermission();
@@ -81,13 +78,13 @@ class NotificationService {
   Future<void> setReminderTime(String hhmm) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('reminder_time', hhmm);
-    await scheduleDaily();
+    await scheduleDaily(hhmm: hhmm);
   }
 
-  Future<void> scheduleDaily() async {
+  Future<void> scheduleDaily({String? hhmm}) async {
     if (!_inited) await init();
 
-    final t = await getReminderTime();
+    final t = hhmm ?? await getReminderTime();
     final parts = t.split(':');
     final hour = int.parse(parts[0]);
     final minute = int.parse(parts[1]);
@@ -107,41 +104,48 @@ class NotificationService {
     final exactGranted =
         await androidPlugin?.canScheduleExactNotifications() ?? false;
 
-    await _plugin.zonedSchedule(
-      _dailyId,
-      'Записи на сегодня',
-      await _buildBody(),
-      scheduled,
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channelId,
-          _channelName,
-          channelDescription: 'Список записей на день',
-          importance: Importance.max,
-          priority: Priority.max,
-          styleInformation: BigTextStyleInformation(''),
-          playSound: true,
-          enableVibration: true,
+    String? err;
+    try {
+      await _plugin.zonedSchedule(
+        _dailyId,
+        'Записи на сегодня',
+        await _buildBody(),
+        scheduled,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channelId,
+            _channelName,
+            channelDescription: 'Список записей на день',
+            importance: Importance.max,
+            priority: Priority.max,
+            styleInformation: BigTextStyleInformation(''),
+            playSound: true,
+            enableVibration: true,
+          ),
         ),
-      ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-    );
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+      );
+    } catch (e) {
+      err = e.toString();
+      debugPrint('zonedSchedule error: $e');
+    }
 
     final pending = await _plugin.pendingNotificationRequests();
 
     _debugInfo =
         'tz: ${tz.local.name}\n'
+        'reminder: $t\n'
         'now: $now\n'
         'scheduled: $scheduled\n'
         'exactGranted: $exactGranted\n'
-        'pending: ${pending.length} ${pending.map((e) => e.id).toList()}';
+        'pending: ${pending.length} ${pending.map((e) => e.id).toList()}'
+        '${err != null ? '\nerror: $err' : ''}';
     debugPrint(_debugInfo);
   }
 
-  /// Обновляет отладочную строку для отображения на главном экране.
   Future<void> refreshDebug() async {
     if (!_inited) await init();
 
@@ -165,6 +169,7 @@ class NotificationService {
 
     _debugInfo =
         'tz: ${tz.local.name}\n'
+        'reminder: $t\n'
         'now: $now\n'
         'scheduled: $scheduled\n'
         'exactGranted: $exactGranted\n'
