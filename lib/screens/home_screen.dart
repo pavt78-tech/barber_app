@@ -3,10 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../db/database_helper.dart';
 import '../models/appointment.dart';
-import '../services/notification_service.dart';
 import '../services/schedule_service.dart';
 import 'appointment_form.dart';
-import 'clients_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -22,20 +20,11 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Appointment> _appts = [];
   Set<DateTime> _daysWithAppts = {};
   Set<DateTime> _workDays = {};
-  String _debug = '';
 
   @override
   void initState() {
     super.initState();
     _load();
-    _refreshDebug();
-  }
-
-  Future<void> _refreshDebug() async {
-    await NotificationService.instance.refreshDebug();
-    if (mounted) {
-      setState(() => _debug = NotificationService.instance.debugInfo);
-    }
   }
 
   Future<void> _load({DateTime? baseDay}) async {
@@ -142,48 +131,18 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Записи'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Обновить диагностику',
-            onPressed: _refreshDebug,
-          ),
-          IconButton(
-            icon: const Icon(Icons.people),
-            tooltip: 'Клиенты',
-            onPressed: () async {
-              await Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ClientsScreen()));
-              _load();
-            },
-          ),
-          IconButton(
             icon: const Icon(Icons.settings),
             tooltip: 'Настройки',
             onPressed: () async {
               await Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SettingsScreen()));
               await _load();
-              await _refreshDebug();
             },
           ),
         ],
       ),
       body: Column(
         children: [
-          if (_debug.isNotEmpty)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.all(8),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.yellow.shade100,
-                border: Border.all(color: Colors.orange),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                _debug,
-                style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-              ),
-            ),
           TableCalendar(
             firstDay: DateTime.utc(2020, 1, 1),
             lastDay: DateTime.utc(2100, 1, 1),
