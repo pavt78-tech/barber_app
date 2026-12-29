@@ -177,11 +177,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _exportData() async {
     try {
-      final file = await BackupService.instance.saveBackupToFile();
+      final path = await BackupService.instance.saveBackupToFile();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Сохранено: ${file.path}'),
+            content: Text(
+              path == null
+                  ? 'Не удалось сохранить файл'
+                  : 'Сохранено: $path',
+            ),
             duration: const Duration(seconds: 5),
           ),
         );
