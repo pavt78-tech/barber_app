@@ -1,7 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'dart:typed_data';
+import 'package:better_download_saver/better_download_saver.dart';
 import '../db/database_helper.dart';
 import '../models/appointment.dart';
 import '../models/client.dart';
@@ -35,26 +34,20 @@ class BackupService {
     return const JsonEncoder.withIndent('  ').convert(data);
   }
 
-  /// Сохраняет JSON в папку Download (или Documents).
-  Future<File> saveBackupToFile() async {
-  final json = await exportJson();
-  
-  Directory? dir;
-  if (Platform.isAndroid) {
-    // Публичная папка Download (видна всем приложениям)
-    dir = Directory('/storage/emulated/0/Download');
-    if (!await dir.exists()) {
-      // fallback, если путь недоступен
-      dir = await getDownloadsDirectory();
-    }
-  } else {
-    dir = await getApplicationDocumentsDirectory();
+  /// Сохраняет JSON в публичную папку Download через MediaStore.
+  /// Возвращает путь к сохранённому файлу (или null, если не удалось).
+  Future<String?> saveBackupToFile() async {
+    final json = await exportJson();
+    final bytes = Uint8List.fromList(utf8.encode(json));
+
+    final saver = BetterDownloadSaver();
+    final savedPath = await saver.saveToDownloads(
+      fileName: 'barber_backup.json',
+      bytes: bytes,
+      mimeType: 'application/json',
+    );
+    return savedPath;
   }
-  
-  final file = File(p.join(dir!.path, 'barber_backup.json'));
-  await file.writeAsString(json);
-  return file;
-}
 
   /// Импорт из JSON-строки. Возвращает количество восстановленных записей.
   Future<int> importJson(String jsonStr) async {
