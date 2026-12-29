@@ -16,8 +16,14 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "saveToDownloads") {
-                    val fileName = call.argument<String>("fileName")!!
-                    val bytes = call.argument<ByteArray>("bytes")!!
+                    val fileName = call.argument<String>("fileName") ?: run {
+                        result.error("BAD_ARGS", "fileName is null", null)
+                        return@setMethodCallHandler
+                    }
+                    val bytes = call.argument<ByteArray>("bytes") ?: run {
+                        result.error("BAD_ARGS", "bytes is null", null)
+                        return@setMethodCallHandler
+                    }
                     try {
                         val path = saveToDownloads(fileName, bytes)
                         result.success(path)
@@ -39,15 +45,27 @@ class MainActivity : FlutterActivity() {
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            uri?.let {
-                contentResolver.openOutputStream(it)?.use { out -> out.write(bytes) }
-                values.clear()
-                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                contentResolver.update(it, values, null, null)
-                it.toString()
+            if (uri == null) {
+                return null
             }
+            contentResolver.openOutputStream(uri)?.use { out ->
+                out.write(bytes)
+            } ?: run {
+                contentResolver.delete(uri, null, null)
+                return null
+            }
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            contentResolver.update(uri, values, null, null)
+            // Возвращаем понятный путь для отображения пользователю
+            "Download/$fileName"
         } else {
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val dir = Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DOWNLOADS
+            )
+            if (!dir.exists()) {
+                dir.mkdirs()
+            }
             val file = java.io.File(dir, fileName)
             file.writeBytes(bytes)
             file.absolutePath
