@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../db/database_helper.dart';
 import '../models/appointment.dart';
+import '../services/notification_service.dart';
 import '../services/schedule_service.dart';
 import 'appointment_form.dart';
 import 'settings_screen.dart';
@@ -137,6 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
               await Navigator.push(context,
                   MaterialPageRoute(builder: (_) => const SettingsScreen()));
               await _load();
+              await NotificationService.instance.scheduleDaily();
             },
           ),
         ],
@@ -237,7 +239,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         },
                         onDismissed: (_) async {
                           await DatabaseHelper.instance.cancelAppointment(a.id!);
-                          _load();
+                          await _load();
+                          await NotificationService.instance.scheduleDaily();
                         },
                         child: ListTile(
                           leading: Container(
@@ -274,7 +277,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ),
                             );
-                            _load();
+                            await _load();
+                            await NotificationService.instance.scheduleDaily();
                           },
                         ),
                       );
@@ -291,7 +295,8 @@ class _HomeScreenState extends State<HomeScreen> {
               builder: (_) => AppointmentForm(day: _selectedDay),
             ),
           );
-          _load();
+          await _load();
+          await NotificationService.instance.scheduleDaily();
         },
         child: const Icon(Icons.add),
       ),
